@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy-Aware Multimodal Health Analyzer</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main class="page-shell">
+    <header class="topbar">
+      <div>
+        <h1>Privacy-Aware Multimodal Health Analyzer</h1>
+        <p>Egitilmis modeli yukleyip base model ile karsilastirmali tibbi yorum uretir. Web arayuzu inference ve degerlendirme icin kullanilir.</p>
+      </div>
+      <span class="status-pill">Inference Dashboard</span>
+    </header>
+
+    <div class="layout">
+      <aside class="panel panel-left">
+        <section class="card control-card">
+          <div class="section-heading">
+            <h2>Kaynak Modu</h2>
+            <p class="section-help">e-Nabiz belgeleri veya gercek dataset ile devam et.</p>
+          </div>
+          <label for="source-mode">Kaynak</label>
+          <select id="source-mode">
+            <option value="ENABIZ_SOURCE">e-Nabiz Belgeleri</option>
+            <option value="REAL_DATASET_SOURCE">Gercek Dataset</option>
+          </select>
+        </section>
+
+        <section class="card control-card">
+          <div class="section-heading">
+            <h2>Veri Secimi</h2>
+            <p class="section-help">Kaynak sec, tara ve iceri al.</p>
+          </div>
+          <div id="enabiz-mode-panel">
+            <label for="enabiz-files" class="upload-button">e-Nabiz Dosyalari Sec</label>
+            <input id="enabiz-files" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.txt">
+            <div id="enabiz-file-list" class="selection-list"></div>
+          </div>
+          <div id="dataset-mode-panel" class="hidden">
+            <label for="dataset-name">Dataset</label>
+            <select id="dataset-name">
+              {% for dataset in datasets %}
+              <option value="{{ dataset }}">{{ dataset }}</option>
+              {% endfor %}
+            </select>
+            <label for="dataset-files" class="upload-button upload-secondary">Dataset Dosyalari Sec</label>
+            <input id="dataset-files" type="file" multiple webkitdirectory directory accept=".csv,.csv.gz,.json,.txt,.pdf,.png,.jpg,.jpeg">
+            <div id="dataset-file-list" class="selection-list"></div>
+          </div>
+          <div class="button-row">
+            <button id="scan-button" class="button-secondary" type="button">Kaynagi Tara</button>
+            <button id="fetch-button" class="button-secondary" type="button">Veriyi Cek</button>
+          </div>
+        </section>
+
+        <section class="card control-card">
+          <div class="section-heading">
+            <h2>Hasta / Test Ornegi Secimi</h2>
+            <p id="patient-section-help" class="section-help">Veri cekildikten veya train disi test ornekleri yuklendikten sonra aktif olur.</p>
+          </div>
+          <label for="patient-select">Secim</label>
+          <select id="patient-select" disabled>
+            <option value="">Once veri cek</option>
+          </select>
+        </section>
+
+        <section class="card control-card">
+          <div class="section-heading">
+            <h2>Aktif Model Durumu</h2>
+            <p class="section-help">Offline training sonrasinda kayitli checkpoint bilgisi burada gorunur.</p>
+          </div>
+          <div id="model-status" class="status-box"></div>
+        </section>
+
+        <section class="card control-card">
+          <div class="section-heading compact-heading">
+            <h2>Gizlilik Ayarlari</h2>
+            <p class="section-help">Istersen hassas terimleri maskeleyebilirsin.</p>
+          </div>
+          <button id="privacy-toggle-button" class="button-secondary" type="button" aria-expanded="false">Gizlilik Ayarlarini Ac</button>
+          <div id="privacy-panel" class="hidden">
+            <textarea id="privacy-terms" placeholder="Bir satira bir ifade yaz&#10;Orn: anksiyete">{{ privacy_terms.sensitive_terms | join('\n') }}</textarea>
+            <button id="save-privacy-button" class="button-secondary" type="button">Gizlilik Ayarlarini Kaydet</button>
+          </div>
+        </section>
+
+        <section class="card control-card">
+          <div class="section-heading">
+            <h2>Yorumlama</h2>
+            <p class="section-help">Secilen hasta veya test ornegi icin temiz Turkce klinik yorum uret.</p>
+          </div>
+          <label for="provider-mode">Model Calisma Modu</label>
+          <select id="provider-mode">
+            <option value="auto">Auto</option>
+            <option value="local_only">Local only</option>
+            <option value="api_only">API only</option>
+          </select>
+          <button id="analyze-button" class="button-primary" type="button">Klinik Yorumu Hazirla</button>
+          <div id="status-message" class="status-box status-inline"></div>
+        </section>
+      </aside>
+
+      <section class="panel panel-right">
+        <section class="card content-card">
+          <div class="card-header">
+            <h2>Hasta Ozeti</h2>
+          </div>
+          <div id="patient-summary" class="list-block"></div>
+        </section>
+
+        <section class="card content-card">
+          <div class="card-header">
+            <h2>Secilen Belgeler</h2>
+          </div>
+          <div id="selected-sources-content" class="list-block"></div>
+        </section>
+
+        <section id="privacy-summary-card" class="card content-card privacy-summary-card">
+          <button id="privacy-summary-header" class="privacy-summary-header" type="button" aria-expanded="true">
+            <span>Gizlilik Ozeti</span>
+            <div class="privacy-summary-header-meta">
+              <span class="privacy-summary-pill">Maskeleme durumu</span>
+              <span id="privacy-summary-toggle" class="privacy-summary-chevron">⌄</span>
+            </div>
+          </button>
+          <div id="privacy-summary-content" class="privacy-summary-content">
+            <div id="privacy-summary" class="list-block privacy-list-block"></div>
+          </div>
+        </section>
+
+        <section class="card content-card">
+          <div class="card-header">
+            <h2>Final Turkce Klinik Yorum</h2>
+          </div>
+          <div id="final-clinical-comment" class="list-block"></div>
+        </section>
+
+        <section class="card content-card collapsible-card">
+          <details>
+            <summary class="collapsible-header">Ham Model Ciktilari</summary>
+            <div class="results-grid">
+              <article class="result-card">
+                <div class="result-head">
+                  <span class="mini-label">Base Model</span>
+                  <p class="result-help">Ham model cikti ozeti</p>
+                </div>
+                <pre id="baseline-result"></pre>
+              </article>
+              <article class="result-card">
+                <div class="result-head">
+                  <span class="mini-label">Fine-Tuned Model</span>
+                  <p class="result-help">Ham fine-tuned cikti ozeti</p>
+                </div>
+                <pre id="specialist-result"></pre>
+              </article>
+              <article class="result-card">
+                <div class="result-head">
+                  <span class="mini-label">Reviewer / Judge</span>
+                  <p class="result-help">Ara degerlendirme ozeti</p>
+                </div>
+                <pre id="judge-result"></pre>
+              </article>
+            </div>
+          </details>
+        </section>
+
+        <section class="card content-card">
+          <div class="card-header">
+            <h2>Model Sonuclari</h2>
+          </div>
+          <div class="privacy-banner">Kullaniciya ana sonuc olarak temiz Turkce klinik yorum gosterilir. Ham model ciktilari yardimci detay olarak tutulur.</div>
+        </section>
+
+        <section class="card content-card">
+          <div class="card-header">
+            <h2>Karsilastirma Grafikleri</h2>
+          </div>
+          <div class="charts-grid">
+            <article class="chart-card">
+              <h3>Base vs Fine-Tuned Skorlari</h3>
+              <div id="pipeline-score-chart" class="chart-shell"></div>
+            </article>
+            <article class="chart-card">
+              <h3>Latency Chart</h3>
+              <div id="latency-chart" class="chart-shell"></div>
+            </article>
+            <article class="chart-card">
+              <h3>Modality Coverage</h3>
+              <div id="patient-modality-chart" class="chart-shell"></div>
+            </article>
+            <article class="chart-card">
+              <h3>Anormal Lab Dagilimi</h3>
+              <div id="abnormal-lab-chart" class="chart-shell"></div>
+            </article>
+          </div>
+        </section>
+
+        <section id="comparison-section" class="card content-card collapsible-card">
+          <details open>
+            <summary class="collapsible-header">Model Karsilastirmasi</summary>
+            <div class="table-shell">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Model</th>
+                    <th>Veri Kapsami</th>
+                    <th>Aciklik</th>
+                    <th>Guvenlik</th>
+                    <th>Uyum</th>
+                    <th>Klinik Fayda</th>
+                    <th>Sure</th>
+                    <th>Genel Degerlendirme</th>
+                  </tr>
+                </thead>
+                <tbody id="comparison-table-body"></tbody>
+              </table>
+            </div>
+          </details>
+        </section>
+      </section>
+    </div>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

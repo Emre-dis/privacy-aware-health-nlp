@@ -1,0 +1,17 @@
+fastapi
+uvicorn
+jinja2
+python-multipart
+python-dotenv
+requests
+pandas
+pillow
+pdfplumber
+PyMuPDF
+transformers
+datasets
+accelerate
+torch
+peft
+sentencepiece
+matplotlib

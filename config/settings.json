@@ -1,0 +1,61 @@
+{
+  "default_enabiz_path": "data/sources/enabiz_downloads",
+  "default_datasets_path": "data/sources/datasets",
+  "selected_dataset": "custom_real_dataset",
+  "default_notes_path": "data/sources/notes",
+  "llm_provider": "ollama",
+  "llm_model": "qwen2.5:3b",
+  "selected_dataset_path": "data/sources/datasets/mimic_demo",
+  "resolved_models": {
+    "provider_mode": "auto",
+    "working_mode": "compare",
+    "selected_provider": "ollama",
+    "selected_model": "qwen2.5:3b",
+    "selection_reason": "Auto modunda ajanlar gorev bazli yonlendirildi. Extraction katmani ham veriyi modele gondermedigi icin compact evidence ile hizli calisir.",
+    "role_models": {
+      "baseline": "qwen2.5:3b",
+      "text_agent": "qwen2.5:7b",
+      "numeric_agent": "qwen2.5:7b",
+      "vision_agent": "qwen2.5:7b",
+      "fusion_agent": "qwen2.5:7b",
+      "judge_agent": "qwen2.5:7b"
+    },
+    "role_routes": {
+      "baseline": {
+        "provider": "ollama",
+        "model": "qwen2.5:3b",
+        "reason": "Baseline yalnizca compare modda calistigi icin genel degerlendirme modeli secildi."
+      },
+      "text_agent": {
+        "provider": "ollama",
+        "model": "qwen2.5:7b",
+        "reason": "Text agent icin compact text evidence yorumlayabilecek 7B tercih edildi."
+      },
+      "numeric_agent": {
+        "provider": "ollama",
+        "model": "qwen2.5:7b",
+        "reason": "Numeric agent icin compact numeric evidence yorumlayabilecek yerel reasoning modeli secildi."
+      },
+      "vision_agent": {
+        "provider": "ollama",
+        "model": "qwen2.5:7b",
+        "reason": "Vision agent sadece gorsel varsa calisacak; API varsa vision modeli tercih edildi."
+      },
+      "fusion_agent": {
+        "provider": "ollama",
+        "model": "qwen2.5:7b",
+        "reason": "Fusion icin 7B duzeyinde daha guclu model secildi."
+      },
+      "judge_agent": {
+        "provider": "ollama",
+        "model": "qwen2.5:7b",
+        "reason": "Judge yalnizca compare modda devreye girecek ve mumkunse farkli model bakisi kullanacak."
+      }
+    },
+    "available_local_models": [
+      "qwen2.5:7b",
+      "qwen2.5:3b"
+    ],
+    "available_api_models": []
+  }
+}
